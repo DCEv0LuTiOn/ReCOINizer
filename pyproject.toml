@@ -6,6 +6,8 @@ readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
     "ultralytics>=8.4.210",
+    "torch",
+    "torchvision",
     "roboflow",
     "flask",
     "python-dotenv",
@@ -13,3 +15,15 @@ dependencies = [
     "pytest",
     "pyyaml>=6.0.4",
 ]
+
+[[tool.uv.index]]
+name = "pytorch-cu128"
+url = "https://download.pytorch.org/whl/cu128"
+explicit = true
+
+[tool.uv.sources]
+torch = { index = "pytorch-cu128" }
+torchvision = { index = "pytorch-cu128" }
+
+[tool.uv]
+link-mode = "copy"
