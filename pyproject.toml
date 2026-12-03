@@ -11,4 +11,5 @@ dependencies = [
     "python-dotenv",
     "pillow",
     "pytest",
+    "pyyaml>=6.0.4",
 ]

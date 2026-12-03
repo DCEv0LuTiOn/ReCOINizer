@@ -1353,6 +1353,7 @@ dependencies = [
     { name = "pillow" },
     { name = "pytest" },
     { name = "python-dotenv" },
+    { name = "pyyaml" },
     { name = "roboflow" },
     { name = "ultralytics" },
 ]
@@ -1363,6 +1364,7 @@ requires-dist = [
     { name = "pillow" },
     { name = "pytest" },
     { name = "python-dotenv" },
+    { name = "pyyaml", specifier = ">=6.0.4" },
     { name = "roboflow" },
     { name = "ultralytics", specifier = ">=8.4.210" },
 ]
