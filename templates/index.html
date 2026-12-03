@@ -5,30 +5,50 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ReCOINizer</title>
 <style>
-:root{--filz:#1f4d3f;--grund:#f1f3ef;--tinte:#18231e;--linie:#d3dad2;--messing:#9a6f12;--fehler:#a3281f;--weiss:#fff}
+:root{--filz:#1f4d3f;--filz2:#17392f;--grund:#f1f3ef;--tinte:#18231e;--leise:#5b6a62;--linie:#d3dad2;--messing:#9a6f12;--fehler:#a3281f;--weiss:#fff}
 *{box-sizing:border-box}
 body{margin:0;background:var(--grund);color:var(--tinte);font:16px/1.5 "Segoe UI",system-ui,sans-serif}
-header{background:var(--filz);color:var(--weiss);padding:1.25rem 1.5rem}
-header h1{margin:0;font-size:1.5rem;letter-spacing:.01em}
-header p{margin:.15rem 0 0;opacity:.8;font-size:.95rem}
-main{max-width:62rem;margin:0 auto;padding:1.5rem}
-form{display:flex;flex-wrap:wrap;gap:.75rem;align-items:center;margin-bottom:1.5rem}
-input[type=file]{flex:1 1 16rem;padding:.6rem;background:var(--weiss);border:1px solid var(--linie);border-radius:6px;font:inherit}
-button{padding:.65rem 1.4rem;background:var(--filz);color:var(--weiss);border:0;border-radius:6px;font:inherit;font-weight:600;cursor:pointer}
-button:hover{background:#17392f}button:disabled{opacity:.6;cursor:wait}
+header{background:var(--filz);color:var(--weiss);padding:1.1rem 1.5rem}
+header h1{margin:0;font-size:1.45rem}
+header p{margin:.1rem 0 0;opacity:.8;font-size:.95rem}
+main{max-width:70rem;margin:0 auto;padding:1.5rem}
 :focus-visible{outline:3px solid var(--messing);outline-offset:2px}
+.drop{display:flex;flex-direction:column;align-items:center;gap:.35rem;padding:1.6rem 1rem;text-align:center;background:var(--weiss);border:2px dashed var(--linie);border-radius:10px;cursor:pointer;transition:border-color .15s,background .15s}
+.drop:hover,.drop.ueber{border-color:var(--filz);background:#f7faf7}
+.drop strong{font-size:1.05rem}.drop span{color:var(--leise);font-size:.92rem}
+.drop input{position:absolute;opacity:0;width:1px;height:1px}
+.drop:focus-within{outline:3px solid var(--messing);outline-offset:2px}
+.vorschau{display:none;max-height:11rem;max-width:100%;border-radius:6px;border:1px solid var(--linie);margin-top:.5rem}
+.aktion{display:flex;gap:.75rem;align-items:center;margin:1rem 0 1.5rem;flex-wrap:wrap}
+button,.knopf{padding:.65rem 1.4rem;background:var(--filz);color:var(--weiss);border:0;border-radius:6px;font:inherit;font-weight:600;cursor:pointer;text-decoration:none;display:inline-block}
+button:hover,.knopf:hover{background:var(--filz2)}
+button:disabled{opacity:.55;cursor:not-allowed}
+.knopf.leise{background:var(--weiss);color:var(--filz);border:1px solid var(--filz)}
+.knopf.leise:hover{background:#eef3ee}
+.datei{color:var(--leise);font-size:.92rem}
 .fehler{padding:.8rem 1rem;margin-bottom:1.25rem;border-left:4px solid var(--fehler);background:#fbeceb;color:var(--fehler)}
-.hinweis{padding:.8rem 1rem;margin-top:1rem;border-left:4px solid var(--messing);background:#f6efdc}
+.hinweis{padding:.8rem 1rem;margin-top:1rem;border-left:4px solid var(--messing);background:#f6efdc;font-size:.95rem}
+.kopf{display:flex;flex-wrap:wrap;gap:1rem;align-items:stretch;margin-bottom:1.25rem}
+.karte{flex:1 1 11rem;background:var(--weiss);border:1px solid var(--linie);border-radius:8px;padding:.8rem 1rem}
+.karte small{display:block;color:var(--leise);font-size:.82rem;text-transform:uppercase;letter-spacing:.04em}
+.karte b{font-size:1.5rem;font-variant-numeric:tabular-nums}
+.karte.gross{background:var(--filz);color:var(--weiss);border-color:var(--filz);flex:2 1 16rem}
+.karte.gross small{color:#cfe0d8}.karte.gross b{font-size:2.3rem}
 .ergebnis{display:grid;grid-template-columns:3fr 2fr;gap:1.5rem;align-items:start}
-@media(max-width:46rem){.ergebnis{grid-template-columns:1fr}}
-.ergebnis img{width:100%;height:auto;border-radius:6px;border:1px solid var(--linie);background:var(--weiss)}
-table{width:100%;border-collapse:collapse;background:var(--weiss);border:1px solid var(--linie)}
-th,td{padding:.6rem .8rem;text-align:right;border-bottom:1px solid var(--linie)}
+@media(max-width:50rem){.ergebnis{grid-template-columns:1fr}}
+.ergebnis img{width:100%;height:auto;border-radius:8px;border:1px solid var(--linie);background:var(--weiss);display:block}
+h2{font-size:1.05rem;margin:1.4rem 0 .5rem}h2:first-child{margin-top:0}
+table{width:100%;border-collapse:collapse;background:var(--weiss);border:1px solid var(--linie);font-variant-numeric:tabular-nums}
+th,td{padding:.5rem .75rem;text-align:right;border-bottom:1px solid var(--linie)}
 th:first-child,td:first-child{text-align:left}
-thead th{background:#e6ebe4;font-weight:600}
+thead th{background:#e6ebe4;font-weight:600;font-size:.9rem}
 tfoot td{border-bottom:0;border-top:2px solid var(--filz);font-weight:700}
-.summe{font-size:1.6rem;color:var(--messing)}
+.punkt{display:inline-block;width:.7rem;height:.7rem;border-radius:50%;margin-right:.5rem}
+.marke{display:inline-block;padding:.05rem .5rem;border-radius:999px;font-size:.8rem;font-weight:600}
+.m-gewertet{background:#e1f0e6;color:#1d5a35}.m-unsicher{background:#f6efdc;color:#7a5608}.m-nicht{background:#e8eaea;color:#4b5563}
+tr.unsicher td{color:var(--leise)}
 .leer{padding:1rem;background:var(--weiss);border:1px solid var(--linie)}
+.fuss{margin-top:2rem;color:var(--leise);font-size:.85rem}
 </style>
 </head>
 <body>
@@ -38,40 +58,101 @@ tfoot td{border-bottom:0;border-top:2px solid var(--filz);font-weight:700}
 </header>
 <main>
   <form method="post" enctype="multipart/form-data" id="upload">
-    <input type="file" name="bild" accept=".jpg,.jpeg,.png,image/jpeg,image/png" required aria-label="Bild auswählen">
-    <button type="submit">Münzen zählen</button>
+    <label class="drop" id="drop">
+      <input type="file" name="bild" id="datei" accept=".jpg,.jpeg,.png,image/jpeg,image/png" required>
+      <strong>Foto auswählen oder hierher ziehen</strong>
+      <span>JPG oder PNG, bis 16 MB. Am besten von oben, bei gutem Licht und ruhigem Hintergrund.</span>
+      <img class="vorschau" id="vorschau" alt="Vorschau des gewählten Fotos">
+    </label>
+    <div class="aktion">
+      <button type="submit" id="los" disabled>Münzen zählen</button>
+      <span class="datei" id="dateiname">{% if dateiname %}Zuletzt: {{ dateiname }}{% else %}Noch kein Foto gewählt{% endif %}</span>
+    </div>
   </form>
 
   {% if fehler %}<div class="fehler" role="alert">{{ fehler }}</div>{% endif %}
 
   {% if ergebnis %}
-  <section class="ergebnis" aria-label="Ergebnis">
-    <img src="{{ url_for('ergebnisbild', dateiname=bild) }}" alt="Foto mit markierten Münzen">
-    <div>
-      {% if ergebnis.positionen %}
-      <table>
-        <thead><tr><th>Münzart</th><th>Anzahl</th><th>Wert</th></tr></thead>
-        <tbody>
-          {% for p in ergebnis.positionen %}
-          <tr><td>{{ p.bezeichnung }}</td><td>{{ p.anzahl }}</td><td>{{ p.summe_cent | euro }}</td></tr>
-          {% endfor %}
-        </tbody>
-        <tfoot><tr><td>Gesamt</td><td>{{ ergebnis.gesamt_anzahl }}</td><td class="summe">{{ ergebnis.gesamt_cent | euro }}</td></tr></tfoot>
-      </table>
-      {% else %}
-      <div class="leer">Keine Münzen erkannt. Versuche ein Foto mit besserem Licht und einem ruhigen Hintergrund.</div>
-      {% endif %}
-      {% if ergebnis.unbekannt %}
-      <div class="hinweis">Nicht gewertet, weil der Nennwert unbekannt ist: {{ ergebnis.unbekannt | join(', ') }}</div>
-      {% endif %}
+  <section aria-label="Ergebnis">
+    <div class="kopf">
+      <div class="karte gross"><small>Gesamtwert</small><b>{{ ergebnis.gesamt_cent | euro }}</b></div>
+      <div class="karte"><small>Münzen gezählt</small><b>{{ ergebnis.gesamt_anzahl }}</b></div>
+      <div class="karte"><small>Ø Sicherheit</small><b>{% if ergebnis.durchschnitt_sicherheit is not none %}{{ ergebnis.durchschnitt_sicherheit }} %{% else %}–{% endif %}</b></div>
+      <div class="karte"><small>Analysezeit</small><b>{{ ergebnis.dauer_ms }} ms</b></div>
+    </div>
+
+    <div class="ergebnis">
+      <div>
+        <img src="{{ url_for('ergebnisbild', dateiname=bild) }}" alt="Foto mit markierten Münzen">
+        <p class="datei">Bildgröße {{ ergebnis.bildgroesse[0] }} × {{ ergebnis.bildgroesse[1] }} px. Nummern im Bild gehören zur Liste rechts.</p>
+      </div>
+      <div>
+        <h2>Zusammenfassung</h2>
+        {% if ergebnis.positionen %}
+        <table>
+          <thead><tr><th>Münzart</th><th>Anzahl</th><th>Wert</th></tr></thead>
+          <tbody>
+            {% for p in ergebnis.positionen %}
+            <tr><td>{{ p.bezeichnung }}</td><td>{{ p.anzahl }}</td><td>{{ p.summe_cent | euro }}</td></tr>
+            {% endfor %}
+          </tbody>
+          <tfoot><tr><td>Gesamt</td><td>{{ ergebnis.gesamt_anzahl }}</td><td>{{ ergebnis.gesamt_cent | euro }}</td></tr></tfoot>
+        </table>
+        {% else %}
+        <div class="leer">Keine Münzen erkannt. Versuche ein Foto mit besserem Licht und einem ruhigen Hintergrund.</div>
+        {% endif %}
+
+        {% if ergebnis.erkennungen %}
+        <h2>Einzelne Erkennungen</h2>
+        <table>
+          <thead><tr><th>Nr.</th><th>Erkannt als</th><th>Sicherheit</th><th>Status</th></tr></thead>
+          <tbody>
+            {% for e in ergebnis.erkennungen %}
+            <tr class="{{ 'unsicher' if e.status == 'unsicher' }}">
+              <td>{{ e.nr }}</td>
+              <td><span class="punkt" style="background:{{ e.farbe }}"></span>{{ e.bezeichnung }}</td>
+              <td>{{ e.sicherheit }} %</td>
+              <td><span class="marke {{ 'm-gewertet' if e.status == 'gewertet' else ('m-unsicher' if e.status == 'unsicher' else 'm-nicht') }}">{{ e.status }}</span></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        {% endif %}
+
+        {% if ergebnis.unsicher_anzahl %}
+        <div class="hinweis"><b>{{ ergebnis.unsicher_anzahl }} unsichere Erkennung{{ 'en' if ergebnis.unsicher_anzahl != 1 }}</b> (unter {{ schwelle }} %) {{ 'sind' if ergebnis.unsicher_anzahl != 1 else 'ist' }} nicht im Gesamtwert enthalten. Prüfe diese Münzen und fotografiere sie notfalls einzeln oder mit besserem Licht.</div>
+        {% endif %}
+        {% if ergebnis.unbekannt %}
+        <div class="hinweis">Nicht gewertet, weil kein Nennwert: {{ ergebnis.unbekannt | join(', ') }}</div>
+        {% endif %}
+
+        <div class="aktion" style="margin-bottom:0">
+          <a class="knopf leise" href="{{ url_for('export_csv', name=name) }}">Tabelle als CSV laden</a>
+          <a class="knopf leise" href="{{ url_for('ergebnisbild', dateiname=bild) }}" download="muenzen_{{ name }}.jpg">Bild speichern</a>
+        </div>
+      </div>
     </div>
   </section>
   {% endif %}
+  <p class="fuss">Die Erkennung läuft lokal auf diesem Rechner, die Bilder werden nicht ins Internet gesendet. Nur Münzen mit mindestens {{ schwelle if schwelle else 50 }} % Sicherheit werden gezählt.</p>
 </main>
 <script>
-document.getElementById('upload').addEventListener('submit', function(){
-  var b = this.querySelector('button'); b.disabled = true; b.textContent = 'Wird analysiert …';
-});
+(function(){
+  var f=document.getElementById('datei'), drop=document.getElementById('drop'),
+      v=document.getElementById('vorschau'), los=document.getElementById('los'),
+      n=document.getElementById('dateiname'), form=document.getElementById('upload');
+  function zeige(){
+    var d=f.files[0];
+    if(!d){los.disabled=true;v.style.display='none';return;}
+    los.disabled=false; n.textContent=d.name;
+    v.src=URL.createObjectURL(d); v.style.display='block';
+  }
+  f.addEventListener('change',zeige);
+  ['dragenter','dragover'].forEach(function(e){drop.addEventListener(e,function(ev){ev.preventDefault();drop.classList.add('ueber');});});
+  ['dragleave','drop'].forEach(function(e){drop.addEventListener(e,function(ev){ev.preventDefault();drop.classList.remove('ueber');});});
+  drop.addEventListener('drop',function(ev){if(ev.dataTransfer.files.length){f.files=ev.dataTransfer.files;zeige();}});
+  form.addEventListener('submit',function(){los.disabled=true;los.textContent='Wird analysiert …';});
+})();
 </script>
 </body>
 </html>
