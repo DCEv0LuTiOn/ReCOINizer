@@ -6,8 +6,8 @@ import re
 import secrets
 from pathlib import Path
 
-from flask import Flask, Response, abort, render_template, request, send_from_directory
-from PIL import Image, UnidentifiedImageError
+from flask import Flask, Response, abort, jsonify, render_template, request, send_from_directory
+from PIL import Image, ImageOps, UnidentifiedImageError
 
 import config
 from yolo import Muenzerkenner, format_euro
@@ -75,6 +75,42 @@ def export_csv(name):
     schreiber.writerow(["Gesamt", erg["gesamt_anzahl"], "", format_euro(erg["gesamt_cent"])])
     return Response("﻿" + ausgabe.getvalue(), mimetype="text/csv",
                     headers={"Content-Disposition": f"attachment; filename=muenzen_{name}.csv"})
+
+
+@app.route("/live")
+def live():
+    return render_template("live.html", max_breite=config.LIVE_MAX_BREITE,
+                           schwelle=round(100 * erkenner.conf))
+
+
+@app.route("/api/frame", methods=["POST"])
+def api_frame():
+    """Nimmt ein einzelnes Kamerabild (JPEG) entgegen und liefert die Erkennung als JSON.
+
+    Es wird nichts gespeichert. Die Schwelle kommt als ?conf=0.5 (0 bis 1).
+    """
+    daten = request.get_data(cache=False)
+    if not daten or len(daten) > config.LIVE_MAX_KB * 1024:
+        return jsonify(fehler="Bild fehlt oder ist zu groß."), 400
+    try:
+        schwelle = float(request.args.get("conf", erkenner.conf))
+    except ValueError:
+        return jsonify(fehler="Ungültige Schwelle."), 400
+    if not 0.0 <= schwelle <= 1.0:
+        return jsonify(fehler="Die Schwelle muss zwischen 0 und 1 liegen."), 400
+    schwelle = min(max(schwelle, 0.05), 0.95)
+    try:
+        with Image.open(io.BytesIO(daten)) as roh:
+            bild = ImageOps.exif_transpose(roh).convert("RGB")
+    except (UnidentifiedImageError, OSError):
+        return jsonify(fehler="Das Kamerabild ist kein gültiges Bild."), 400
+    try:
+        ergebnis = erkenner.erkenne_bild(bild, schwelle)
+    except FileNotFoundError as fehler:
+        return jsonify(fehler=str(fehler)), 503
+    antwort = jsonify(ergebnis)
+    antwort.headers["Cache-Control"] = "no-store"
+    return antwort
 
 
 @app.errorhandler(413)

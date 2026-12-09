@@ -8,7 +8,11 @@
 :root{--filz:#1f4d3f;--filz2:#17392f;--grund:#f1f3ef;--tinte:#18231e;--leise:#5b6a62;--linie:#d3dad2;--messing:#9a6f12;--fehler:#a3281f;--weiss:#fff}
 *{box-sizing:border-box}
 body{margin:0;background:var(--grund);color:var(--tinte);font:16px/1.5 "Segoe UI",system-ui,sans-serif}
-header{background:var(--filz);color:var(--weiss);padding:1.1rem 1.5rem}
+header{background:var(--filz);color:var(--weiss);padding:1.1rem 1.5rem 0}
+.reiter{display:flex;gap:.25rem;margin-top:.8rem}
+.reiter a{color:#cfe0d8;text-decoration:none;padding:.4rem 1rem;border-radius:6px 6px 0 0;font-size:.95rem}
+.reiter a:hover{color:#fff}
+.reiter a[aria-current=page]{background:var(--grund);color:var(--filz);font-weight:600}
 header h1{margin:0;font-size:1.45rem}
 header p{margin:.1rem 0 0;opacity:.8;font-size:.95rem}
 main{max-width:70rem;margin:0 auto;padding:1.5rem}
@@ -55,6 +59,10 @@ tr.unsicher td{color:var(--leise)}
 <header>
   <h1>ReCOINizer</h1>
   <p>Münzen auf einem Foto zählen und den Gesamtwert berechnen</p>
+  <nav class="reiter" aria-label="Bereiche">
+    <a href="{{ url_for('index') }}" aria-current="page">Foto hochladen</a>
+    <a href="{{ url_for('live') }}">Live-Kamera</a>
+  </nav>
 </header>
 <main>
   <form method="post" enctype="multipart/form-data" id="upload">

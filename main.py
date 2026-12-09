@@ -6,6 +6,6 @@ from app import app
 def main():
     app.run(host=config.HOST, port=config.PORT, debug=False)
 
-
+ 
 if __name__ == "__main__":
     main()

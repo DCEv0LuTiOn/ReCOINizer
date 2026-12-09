@@ -1,5 +1,6 @@
 """Münzerkennung mit YOLO: erkennen, zählen, Wert berechnen."""
 import re
+import threading
 import time
 from collections import Counter, defaultdict
 from pathlib import Path
@@ -148,6 +149,7 @@ class Muenzerkenner:
         self.modell_pfad = Path(modell_pfad)
         self.conf = conf
         self._modell = None
+        self._sperre = threading.Lock()
 
     def _lade_modell(self):
         if self._modell is None:
@@ -160,25 +162,37 @@ class Muenzerkenner:
             self._modell = YOLO(str(self.modell_pfad))
         return self._modell
 
+    def erkenne_bild(self, bild, schwelle=None):
+        """Erkennt Münzen auf einem PIL-Bild (RGB) und wertet sie aus.
+
+        Wird von der Live-Kamera genutzt. schwelle (0-1) überschreibt die Standard-Sicherheit.
+        Der Zugriff auf das Modell ist gesperrt, damit parallele Anfragen sich nicht stören.
+        """
+        schwelle = self.conf if schwelle is None else schwelle
+        with self._sperre:
+            modell = self._lade_modell()
+            start = time.perf_counter()
+            ergebnisse = list(modell.predict(
+                bild, conf=min(schwelle, config.UNSICHER_AB),
+                agnostic_nms=config.AGNOSTIC_NMS, verbose=False))
+            dauer_ms = round((time.perf_counter() - start) * 1000)
+            roh = [
+                (modell.names[int(box.cls)], float(box.conf),
+                 tuple(float(v) for v in box.xyxy[0].tolist()))
+                for box in ergebnisse[0].boxes
+            ]
+        erg = analysiere(roh, schwelle)
+        erg["dauer_ms"] = dauer_ms
+        erg["bildgroesse"] = list(bild.size)
+        return erg
+
     def erkenne(self, bild_pfad, ausgabe_pfad=None):
-        """Erkennt Münzen auf einem Bild und gibt das ausgewertete Ergebnis zurück.
+        """Erkennt Münzen auf einer Bilddatei und gibt das ausgewertete Ergebnis zurück.
 
         Mit ausgabe_pfad wird zusätzlich das Bild mit Erkennungsboxen gespeichert.
         """
-        modell = self._lade_modell()
-        start = time.perf_counter()
-        ergebnisse = list(modell.predict(
-            str(bild_pfad), conf=min(self.conf, config.UNSICHER_AB), verbose=False))
-        dauer_ms = round((time.perf_counter() - start) * 1000)
-        roh = [
-            (modell.names[int(box.cls)], float(box.conf),
-             tuple(float(v) for v in box.xyxy[0].tolist()))
-            for box in ergebnisse[0].boxes
-        ]
-        erg = analysiere(roh, self.conf)
         bild = lade_bild(bild_pfad)
-        erg["dauer_ms"] = dauer_ms
-        erg["bildgroesse"] = list(bild.size)
+        erg = self.erkenne_bild(bild)
         if ausgabe_pfad is not None:
             Path(ausgabe_pfad).parent.mkdir(parents=True, exist_ok=True)
             zeichne(bild, erg["erkennungen"]).save(ausgabe_pfad, quality=90)

@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ReCOINizer Live-Kamera</title>
+<style>
+:root{--filz:#1f4d3f;--filz2:#17392f;--grund:#f1f3ef;--tinte:#18231e;--leise:#5b6a62;--linie:#d3dad2;--messing:#9a6f12;--fehler:#a3281f;--weiss:#fff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--grund);color:var(--tinte);font:16px/1.5 "Segoe UI",system-ui,sans-serif}
+header{background:var(--filz);color:var(--weiss);padding:1.1rem 1.5rem 0}
+header h1{margin:0;font-size:1.45rem}
+header p{margin:.1rem 0 0;opacity:.8;font-size:.95rem}
+.reiter{display:flex;gap:.25rem;margin-top:.8rem}
+.reiter a{color:#cfe0d8;text-decoration:none;padding:.4rem 1rem;border-radius:6px 6px 0 0;font-size:.95rem}
+.reiter a:hover{color:#fff}
+.reiter a[aria-current=page]{background:var(--grund);color:var(--filz);font-weight:600}
+main{max-width:70rem;margin:0 auto;padding:1.5rem}
+:focus-visible{outline:3px solid var(--messing);outline-offset:2px}
+.live{display:grid;grid-template-columns:3fr 2fr;gap:1.5rem;align-items:start}
+@media(max-width:50rem){.live{grid-template-columns:1fr}}
+.buehne{position:relative;aspect-ratio:16/9;background:#101a15;border-radius:8px;overflow:hidden;border:1px solid var(--linie)}
+.buehne video,.buehne canvas{position:absolute;inset:0;width:100%;height:100%}
+.buehne video{display:none;object-fit:fill}
+.buehne.an video{display:block}
+.platzhalter{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.3rem;padding:1rem;text-align:center;color:#cfe0d8}
+.buehne.an .platzhalter{display:none}
+.platzhalter strong{font-size:1.1rem;color:#fff}
+.platzhalter span{font-size:.92rem;max-width:26rem}
+.bedienung{display:flex;flex-wrap:wrap;gap:.75rem;align-items:center;margin:1rem 0}
+button{padding:.65rem 1.3rem;background:var(--filz);color:var(--weiss);border:0;border-radius:6px;font:inherit;font-weight:600;cursor:pointer}
+button:hover{background:var(--filz2)}
+button:disabled{opacity:.5;cursor:not-allowed}
+button.leise{background:var(--weiss);color:var(--filz);border:1px solid var(--filz)}
+button.leise:hover:not(:disabled){background:#eef3ee}
+select{padding:.55rem .6rem;border:1px solid var(--linie);border-radius:6px;background:var(--weiss);font:inherit;max-width:100%}
+.regler{display:flex;align-items:center;gap:.6rem;flex:1 1 15rem}
+.regler input{flex:1;accent-color:var(--filz)}
+.regler output{min-width:3rem;font-variant-numeric:tabular-nums;font-weight:600}
+.leise-text{color:var(--leise);font-size:.9rem}
+.fehler{padding:.8rem 1rem;margin-bottom:1rem;border-left:4px solid var(--fehler);background:#fbeceb;color:var(--fehler)}
+.hinweis{padding:.8rem 1rem;margin-top:1rem;border-left:4px solid var(--messing);background:#f6efdc;font-size:.95rem}
+[hidden]{display:none!important}
+.karten{display:flex;gap:1rem;margin-bottom:1rem}
+.karte{flex:1;background:var(--weiss);border:1px solid var(--linie);border-radius:8px;padding:.8rem 1rem}
+.karte small{display:block;color:var(--leise);font-size:.82rem;text-transform:uppercase;letter-spacing:.04em}
+.karte b{font-size:1.5rem;font-variant-numeric:tabular-nums}
+.karte.gross{background:var(--filz);color:var(--weiss);border-color:var(--filz);flex:2}
+.karte.gross small{color:#cfe0d8}.karte.gross b{font-size:2.3rem}
+table{width:100%;border-collapse:collapse;background:var(--weiss);border:1px solid var(--linie);font-variant-numeric:tabular-nums}
+th,td{padding:.5rem .75rem;text-align:right;border-bottom:1px solid var(--linie)}
+th:first-child,td:first-child{text-align:left}
+thead th{background:#e6ebe4;font-weight:600;font-size:.9rem}
+tfoot td{border-bottom:0;border-top:2px solid var(--filz);font-weight:700}
+.leer td{text-align:center;color:var(--leise)}
+.fuss{margin-top:2rem;color:var(--leise);font-size:.85rem}
+</style>
+</head>
+<body>
+<header>
+  <h1>ReCOINizer</h1>
+  <p>Münzen mit der Kamera live erkennen und den Gesamtwert berechnen</p>
+  <nav class="reiter" aria-label="Bereiche">
+    <a href="{{ url_for('index') }}">Foto hochladen</a>
+    <a href="{{ url_for('live') }}" aria-current="page">Live-Kamera</a>
+  </nav>
+</header>
+<main>
+  <div class="fehler" id="meldung" role="alert" hidden></div>
+
+  <div class="live">
+    <div>
+      <div class="buehne" id="buehne">
+        <video id="video" autoplay muted playsinline aria-label="Kamerabild"></video>
+        <canvas id="overlay" aria-hidden="true"></canvas>
+        <div class="platzhalter" id="platzhalter">
+          <strong>Die Kamera ist aus</strong>
+          <span>Starte die Kamera und lege die Münzen von oben auf einen einfarbigen, hellen Untergrund.</span>
+        </div>
+      </div>
+
+      <div class="bedienung">
+        <button type="button" id="start">Kamera starten</button>
+        <button type="button" id="anhalten" class="leise" disabled>Anhalten</button>
+        <select id="kamera" aria-label="Kamera wählen" hidden></select>
+      </div>
+      <div class="bedienung" style="margin-top:0">
+        <label class="regler" for="regler">
+          <span>Mindest-Sicherheit</span>
+          <input type="range" id="regler" min="10" max="90" step="5" value="{{ schwelle }}">
+          <output id="regler-wert" for="regler">{{ schwelle }} %</output>
+        </label>
+      </div>
+      <p class="leise-text" id="status" aria-live="off">Noch nicht gestartet.</p>
+    </div>
+
+    <div>
+      <div class="karten">
+        <div class="karte gross"><small>Gesamtwert</small><b id="gesamt">0,00 €</b></div>
+        <div class="karte"><small>Münzen</small><b id="anzahl">0</b></div>
+      </div>
+      <table>
+        <thead><tr><th>Münzart</th><th>Anzahl</th><th>Wert</th></tr></thead>
+        <tbody id="zeilen"><tr class="leer"><td colspan="3">Noch keine Münzen erkannt</td></tr></tbody>
+      </table>
+      <div class="hinweis" id="unsicher" hidden></div>
+      <p class="leise-text" style="margin-top:1rem">Die Werte sind über die letzten Bilder geglättet, damit sie nicht flackern. Mit „Anhalten" friert das Bild ein und du kannst das Ergebnis in Ruhe ablesen.</p>
+    </div>
+  </div>
+
+  <p class="fuss">Die Kamerabilder gehen nur an den Rechner, auf dem ReCOINizer läuft, und werden nicht gespeichert.</p>
+</main>
+
+<script>
+(function () {
+  var MAX_BREITE = {{ max_breite }};
+  var PAUSE_MS = 120;      // kleinste Pause zwischen zwei Bildern
+  var GLAETTUNG = 5;       // so viele Bilder gehen in die geglättete Anzeige ein
+
+  var $ = function (id) { return document.getElementById(id); };
+  var video = $('video'), overlay = $('overlay'), ctx = overlay.getContext('2d');
+  var buehne = $('buehne'), startKnopf = $('start'), pauseKnopf = $('anhalten');
+  var auswahl = $('kamera'), regler = $('regler'), reglerWert = $('regler-wert');
+  var meldung = $('meldung'), statusZeile = $('status'), unsicherBox = $('unsicher');
+
+  var euro = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' });
+  var arbeit = document.createElement('canvas');
+  var strom = null, lauf = 0, pausiert = false, verlauf = [];
+
+  function fmt(cent) { return euro.format(cent / 100); }
+  function warte(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  function zeigeMeldung(text) { meldung.textContent = text; meldung.hidden = !text; }
+
+  function kameraFehler(e) {
+    switch (e && e.name) {
+      case 'NotAllowedError': case 'SecurityError':
+        return 'Der Kamerazugriff wurde blockiert. Erlaube die Kamera für diese Seite in der Adressleiste des Browsers und starte sie erneut.';
+      case 'NotFoundError': case 'OverconstrainedError':
+        return 'Es wurde keine passende Kamera gefunden. Schließe eine Kamera an oder wähle eine andere aus.';
+      case 'NotReadableError':
+        return 'Die Kamera wird gerade von einem anderen Programm benutzt. Schließe dieses Programm und versuche es erneut.';
+      default:
+        return 'Die Kamera konnte nicht gestartet werden: ' + (e && e.message ? e.message : 'unbekannter Fehler');
+    }
+  }
+
+  function leereAnzeige() {
+    ctx.clearRect(0, 0, overlay.width, overlay.height);
+    verlauf = [];
+    stabil();
+    unsicherBox.hidden = true;
+  }
+
+  function stoppen() {
+    lauf++;
+    if (strom) { strom.getTracks().forEach(function (t) { t.stop(); }); strom = null; }
+    video.srcObject = null;
+    buehne.classList.remove('an');
+    pausiert = false;
+    pauseKnopf.disabled = true;
+    pauseKnopf.textContent = 'Anhalten';
+    startKnopf.textContent = 'Kamera starten';
+    statusZeile.textContent = 'Kamera gestoppt.';
+    leereAnzeige();
+  }
+
+  async function listeKameras() {
+    try {
+      var geraete = (await navigator.mediaDevices.enumerateDevices()).filter(function (g) { return g.kind === 'videoinput'; });
+      auswahl.textContent = '';
+      var aktuell = strom && strom.getVideoTracks()[0] ? strom.getVideoTracks()[0].getSettings().deviceId : '';
+      geraete.forEach(function (g, i) {
+        var o = document.createElement('option');
+        o.value = g.deviceId; o.textContent = g.label || ('Kamera ' + (i + 1));
+        if (g.deviceId === aktuell) o.selected = true;
+        auswahl.appendChild(o);
+      });
+      auswahl.hidden = geraete.length < 2;
+    } catch (e) { auswahl.hidden = true; }
+  }
+
+  async function starten(geraeteId) {
+    zeigeMeldung('');
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      zeigeMeldung('Die Kamera lässt sich nur über https:// oder http://localhost nutzen. Öffne diese Seite direkt auf dem Rechner, auf dem der Server läuft (http://127.0.0.1:5000/live).');
+      return;
+    }
+    stoppen();
+    var video_c = { width: { ideal: 1280 }, height: { ideal: 720 } };
+    if (geraeteId) video_c.deviceId = { exact: geraeteId }; else video_c.facingMode = { ideal: 'environment' };
+    try {
+      strom = await navigator.mediaDevices.getUserMedia({ video: video_c, audio: false });
+    } catch (e) { zeigeMeldung(kameraFehler(e)); return; }
+
+    video.srcObject = strom;
+    try { await video.play(); } catch (e) { /* Autoplay wird bei muted erlaubt */ }
+    await listeKameras();
+    buehne.classList.add('an');
+    startKnopf.textContent = 'Kamera stoppen';
+    pauseKnopf.disabled = false;
+    statusZeile.textContent = 'Kamera läuft, warte auf die erste Erkennung …';
+    lauf++;
+    schleife(lauf);
+  }
+
+  video.addEventListener('loadedmetadata', function () {
+    if (video.videoWidth) buehne.style.aspectRatio = video.videoWidth + ' / ' + video.videoHeight;
+  });
+
+  function bildBlob() {
+    var w = Math.min(video.videoWidth, MAX_BREITE);
+    var h = Math.round(w * video.videoHeight / video.videoWidth);
+    arbeit.width = w; arbeit.height = h;
+    arbeit.getContext('2d').drawImage(video, 0, 0, w, h);
+    return new Promise(function (ok, fehl) {
+      arbeit.toBlob(function (b) { b ? ok(b) : fehl(new Error('Das Bild konnte nicht erzeugt werden.')); }, 'image/jpeg', 0.8);
+    });
+  }
+
+  async function schleife(id) {
+    while (id === lauf) {
+      if (pausiert || document.hidden || video.readyState < 2 || !video.videoWidth) { await warte(150); continue; }
+      var t0 = performance.now();
+      try {
+        var blob = await bildBlob();
+        var antwort = await fetch('/api/frame?conf=' + (regler.value / 100), {
+          method: 'POST', body: blob, headers: { 'Content-Type': 'image/jpeg' }
+        });
+        var daten = await antwort.json().catch(function () { return {}; });
+        if (id !== lauf) return;
+        if (!antwort.ok) throw new Error(daten.fehler || ('Serverfehler ' + antwort.status));
+        zeigeMeldung('');
+        verarbeite(daten, performance.now() - t0);
+      } catch (e) {
+        if (id !== lauf) return;
+        zeigeMeldung(e instanceof TypeError ? 'Der Server ist nicht erreichbar. Läuft „uv run main.py" noch?' : e.message);
+        await warte(1500);
+      }
+      var rest = PAUSE_MS - (performance.now() - t0);
+      if (rest > 0) await warte(rest);
+    }
+  }
+
+  function zeichne(d) {
+    var vw = video.videoWidth, vh = video.videoHeight;
+    if (overlay.width !== vw || overlay.height !== vh) { overlay.width = vw; overlay.height = vh; }
+    ctx.clearRect(0, 0, vw, vh);
+    var f = vw / d.bildgroesse[0], lw = Math.max(2, vw / 320), fs = Math.max(13, Math.round(vw / 38));
+    ctx.font = '600 ' + fs + 'px "Segoe UI",system-ui,sans-serif';
+    ctx.textBaseline = 'top';
+    d.erkennungen.forEach(function (e) {
+      var unsicher = e.status === 'unsicher';
+      var x1 = e.box[0] * f, y1 = e.box[1] * f, x2 = e.box[2] * f, y2 = e.box[3] * f;
+      var farbe = unsicher ? '#9ca3af' : e.farbe;
+      ctx.setLineDash([]);
+      ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = (unsicher ? 1.5 : lw) + 3;   // heller Rand: Box bleibt auf jedem Untergrund sichtbar
+      ctx.strokeRect(x1, y1, x2 - x1, y2 - y1);
+      ctx.strokeStyle = farbe; ctx.lineWidth = unsicher ? 1.5 : lw;
+      ctx.setLineDash(unsicher ? [6, 4] : []);
+      ctx.strokeRect(x1, y1, x2 - x1, y2 - y1);
+      var text = e.bezeichnung + ' ' + e.sicherheit + ' %' + (unsicher ? ' ?' : '');
+      var tw = ctx.measureText(text).width + 10, th = fs + 8;
+      var ty = y1 - th >= 0 ? y1 - th : y1;
+      ctx.setLineDash([]);
+      ctx.fillStyle = unsicher ? '#6b7280' : farbe; ctx.fillRect(x1, ty, tw, th);
+      ctx.fillStyle = '#fff'; ctx.fillText(text, x1 + 5, ty + 4);
+    });
+  }
+
+  function verarbeite(d, ms) {
+    zeichne(d);
+    var m = {};
+    d.positionen.forEach(function (p) { m[p.klasse] = { n: p.anzahl, cent: p.einzelwert_cent, name: p.bezeichnung }; });
+    verlauf.push(m);
+    if (verlauf.length > GLAETTUNG) verlauf.shift();
+    stabil();
+    if (d.unsicher_anzahl > 0) {
+      unsicherBox.textContent = d.unsicher_anzahl + (d.unsicher_anzahl === 1 ? ' unsichere Erkennung ist' : ' unsichere Erkennungen sind') +
+        ' nicht im Gesamtwert enthalten (im Bild grau gestrichelt). Bessere Beleuchtung oder ein ruhigerer Untergrund hilft.';
+      unsicherBox.hidden = false;
+    } else { unsicherBox.hidden = true; }
+    statusZeile.textContent = 'Analyse ' + d.dauer_ms + ' ms, gesamt ' + Math.round(ms) + ' ms pro Bild.';
+  }
+
+  // Median der letzten Bilder je Münzart: ein einzelner Fehlgriff verändert die Summe nicht.
+  function stabil() {
+    var namen = {};
+    verlauf.forEach(function (m) { Object.keys(m).forEach(function (k) { namen[k] = m[k]; }); });
+    var zeilen = [], summe = 0, anzahl = 0;
+    Object.keys(namen).forEach(function (k) {
+      var zahlen = verlauf.map(function (m) { return m[k] ? m[k].n : 0; }).sort(function (a, b) { return a - b; });
+      var med = zahlen[Math.floor(zahlen.length / 2)];
+      if (med > 0) {
+        zeilen.push({ name: namen[k].name, cent: namen[k].cent, n: med });
+        summe += med * namen[k].cent; anzahl += med;
+      }
+    });
+    zeilen.sort(function (a, b) { return b.cent - a.cent; });
+    $('gesamt').textContent = fmt(summe);
+    $('anzahl').textContent = anzahl;
+    var tbody = $('zeilen');
+    tbody.textContent = '';
+    if (!zeilen.length) {
+      var leer = document.createElement('tr'); leer.className = 'leer';
+      var td = document.createElement('td'); td.colSpan = 3; td.textContent = 'Noch keine Münzen erkannt';
+      leer.appendChild(td); tbody.appendChild(leer); return;
+    }
+    zeilen.forEach(function (z) {
+      var tr = document.createElement('tr');
+      [z.name, z.n, fmt(z.n * z.cent)].forEach(function (t) {
+        var c = document.createElement('td'); c.textContent = t; tr.appendChild(c);
+      });
+      tbody.appendChild(tr);
+    });
+  }
+
+  startKnopf.addEventListener('click', function () { strom ? stoppen() : starten(); });
+  auswahl.addEventListener('change', function () { starten(auswahl.value); });
+  pauseKnopf.addEventListener('click', function () {
+    pausiert = !pausiert;
+    pauseKnopf.textContent = pausiert ? 'Fortsetzen' : 'Anhalten';
+    if (pausiert) { video.pause(); statusZeile.textContent = 'Angehalten. Das Ergebnis bleibt stehen.'; }
+    else { video.play(); }
+  });
+  regler.addEventListener('input', function () { reglerWert.textContent = regler.value + ' %'; });
+  regler.addEventListener('change', function () { verlauf = []; });
+  window.addEventListener('pagehide', stoppen);
+})();
+</script>
+</body>
+</html>
