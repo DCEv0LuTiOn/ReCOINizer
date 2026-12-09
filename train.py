@@ -8,7 +8,7 @@ import config
 
 def main():
     parser = argparse.ArgumentParser(description="YOLO-Training für ReCOINizer")
-    parser.add_argument("--epochs", type=int, default=100)
+    parser.add_argument("--epochs", type=int, default=10)
     parser.add_argument("--imgsz", type=int, default=640)
     parser.add_argument("--batch", type=int, default=16)
     parser.add_argument("--modell", default=config.BASIS_MODELL)
