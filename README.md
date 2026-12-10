@@ -3,18 +3,25 @@ KI-Münzerkennung: Münzen auf einem Foto erkennen, zählen und den Gesamtwert b
 
 ## Einrichtung (Windows, PowerShell)
 ```powershell
-uv sync
+uv sync --extra intel     # Intel Arc
+# oder: uv sync --extra nvidia
 copy .env.example .env      # danach Roboflow-Zugangsdaten in .env eintragen
 ```
 
 ## Ablauf
 ```powershell
-uv run download_dataset.py  # Datensatz aus Roboflow laden (YOLO-Format)
-uv run train.py             # YOLO lokal trainieren -> models/best.pt
-uv run evaluate.py          # Accuracy, Precision, Recall, F1, Konfusionsmatrix
-uv run main.py              # Webanwendung auf http://127.0.0.1:5000
-uv run pytest               # Tests
+uv run --extra intel download_dataset.py  # Intel Arc; für NVIDIA "nvidia" statt "intel"
+uv run --extra intel train.py             # Gerät wird automatisch erkannt
+uv run --extra intel evaluate.py
+uv run --extra intel main.py
+uv run --extra intel pytest
 ```
+
+`train.py` bevorzugt automatisch NVIDIA CUDA, danach Intel XPU und fällt andernfalls
+auf CPU zurück. Das passende Extra muss bei `uv sync` und `uv run` angegeben werden:
+`intel` installiert PyTorch mit XPU-Unterstützung, `nvidia` die CUDA-Variante.
+Die Extras sind gegenseitig ausschließend. Für eine manuelle Geräteauswahl kann
+zum Beispiel `uv run --extra intel train.py --device xpu:0` verwendet werden.
 
 ## Dateien
 | Datei | Zweck |
